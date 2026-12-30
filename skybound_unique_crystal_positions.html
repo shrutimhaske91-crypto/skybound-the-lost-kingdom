@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>SKYBOUND: THE LOST KINGDOM</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap');
+:root{--gold:#f5d58a;--ink:#081426;--glass:rgba(8,20,38,.78);--line:rgba(245,213,138,.42);--cyan:#8beaff}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071326;color:#fff;font-family:Inter,system-ui,sans-serif}canvas{display:block}
+#game{position:fixed;inset:0}#overlay{position:fixed;inset:0;pointer-events:none}
+.panel{background:linear-gradient(135deg,rgba(8,20,38,.88),rgba(14,32,55,.76));border:1px solid var(--line);box-shadow:0 12px 40px #0005,inset 0 0 24px #8beaff0b;backdrop-filter:blur(12px);border-radius:14px}
+h1,h2,h3,.fantasy{font-family:Cinzel,Georgia,serif;letter-spacing:.08em}
+button{font:600 12px Inter,sans-serif;letter-spacing:.12em;color:#fff;background:linear-gradient(135deg,#315c79,#17334d);border:1px solid #8bd9e8a8;border-radius:8px;padding:12px 17px;cursor:pointer;transition:.18s;box-shadow:0 4px 16px #0003}
+button:hover,button:focus-visible{outline:none;transform:translateY(-2px);border-color:var(--gold);box-shadow:0 0 18px #8beaff55}
+button:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.gold{color:var(--gold)}.muted{color:#afc2d3}.small{font-size:11px}.hidden{display:none!important}
+#menu{pointer-events:auto;position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(90deg,rgba(3,12,27,.83),rgba(3,12,27,.23)),radial-gradient(ellipse at 70% 45%,#5aa8c533,transparent 50%)}
+.menu-card{width:min(460px,92vw);padding:34px 32px;background:linear-gradient(145deg,rgba(7,20,39,.9),rgba(14,37,61,.82));border:1px solid #f5d58a66;border-radius:18px;box-shadow:0 25px 80px #0008;text-align:center}
+.logo{font:800 clamp(34px,6vw,58px) Cinzel,serif;letter-spacing:.12em;color:#fff;text-shadow:0 0 22px #72d9ff99;margin:0}
+.subtitle{font:600 13px Cinzel,serif;letter-spacing:.35em;color:var(--gold);margin:7px 0 25px}
+.menu-buttons{display:grid;gap:9px;margin:24px auto 15px;max-width:260px}.menu-buttons button{width:100%}
+#hud{position:absolute;inset:0;display:none}
+#topbar{position:absolute;top:15px;left:15px;right:15px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.hudbox{padding:12px 15px;min-width:150px}.hudbox strong{font:600 13px Cinzel;color:var(--gold)}
+#mission{position:absolute;top:84px;left:15px;width:245px;padding:14px 16px}
+#mission h3{font-size:12px;margin:0 0 8px;color:var(--gold)}#mission p{font-size:11px;line-height:1.5;margin:5px 0;color:#d5e4ee}
+#mission .done{color:#8beaff;text-decoration:line-through}
+#prompt{position:absolute;bottom:23%;left:50%;transform:translateX(-50%);padding:12px 18px;display:none;font-size:12px;letter-spacing:.08em}
+#toast{position:absolute;top:18%;left:50%;transform:translateX(-50%);padding:12px 20px;opacity:0;transition:.25s;white-space:nowrap;font-size:12px;letter-spacing:.08em}
+#dialogue{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);width:min(600px,92vw);padding:18px 20px;display:none;pointer-events:auto}
+#dialogue b{font:600 13px Cinzel;color:var(--gold)}#dialogue p{font-size:13px;line-height:1.6;margin:8px 0 12px}
+#side-actions{position:absolute;right:15px;top:84px;display:grid;gap:8px}
+#side-actions button{padding:10px 13px}
+#camera-controls{position:absolute;right:15px;bottom:18px;display:flex;gap:7px;pointer-events:auto}#camera-controls button{padding:9px 11px;font-size:10px}#camera-mode{min-width:128px}
+@media(max-width:700px){#camera-controls{right:8px;bottom:145px;display:grid;gap:5px}#camera-controls button{padding:8px;font-size:9px}}
+.modal-wrap{position:absolute;inset:0;display:none;place-items:center;background:#020914a8;pointer-events:auto;padding:15px}
+.modal{width:min(650px,95vw);max-height:85vh;overflow:auto;padding:22px}
+.modal h2{font-size:20px;color:var(--gold);margin:0 0 15px}
+.world-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.world-card{padding:14px;border:1px solid #9ad9eb55;border-radius:10px;background:#102a43}
+.world-card h3{font-size:12px;color:var(--gold);margin:0 0 7px}.world-card p{font-size:11px;color:#c1d2df;line-height:1.5;min-height:46px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0}
+#mobile{position:absolute;bottom:18px;left:16px;right:16px;display:none;justify-content:space-between;align-items:end;pointer-events:auto}
+#stick{width:120px;height:120px;border-radius:50%;background:#10283c99;border:1px solid #9bd9ee88;position:relative;touch-action:none}
+#nub{position:absolute;width:42px;height:42px;left:39px;top:39px;border-radius:50%;background:#a5eaff88;border:1px solid #fff9}
+.mobile-buttons{display:grid;grid-template-columns:repeat(2,54px);gap:8px}.mobile-buttons button{width:54px;height:54px;border-radius:50%;padding:0}
+#crosshair{position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:#fff9;box-shadow:0 0 8px #fff}
+#loading{position:absolute;inset:0;display:grid;place-items:center;background:#071326;z-index:5}.load-inner{width:min(360px,80vw);text-align:center}.bar{height:5px;background:#23394c;border-radius:5px;overflow:hidden;margin-top:18px}.bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,#68d5ef,#f5d58a);transition:width .2s}
+#footer{font-size:10px;color:#91a9ba;line-height:1.6}
+@media(max-width:700px){#mission{top:76px;width:190px;padding:10px}#mission p{font-size:10px}#topbar{top:8px;left:8px;right:8px}.hudbox{min-width:0;padding:9px}#side-actions{top:auto;right:8px;bottom:155px}#side-actions button{font-size:10px;padding:9px}#mobile{display:flex}#prompt{bottom:150px}#dialogue{bottom:145px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="overlay">
+ <div id="loading"><div class="load-inner"><div class="fantasy gold" style="font-size:22px">SKYBOUND</div><div class="small muted" style="letter-spacing:.25em;margin-top:7px">THE LOST KINGDOM</div><div class="bar"><span id="loadbar"></span></div><p class="small muted" id="loadtext">Awakening the sky...</p></div></div>
+ <section id="menu">
+  <div class="menu-card">
+   <div class="small gold" style="letter-spacing:.35em">AN ADVENTURE ABOVE THE CLOUDS</div>
+   <h1 class="logo">SKYBOUND</h1><div class="subtitle">THE LOST KINGDOM</div>
+   <p class="muted" style="font-size:12px;line-height:1.7">Six realms. One shattered kingdom.<br>Restore the Heart Crystal and bring the skies to life.</p>
+   <div class="menu-buttons">
+    <button id="newgame">NEW GAME</button><button id="continue">CONTINUE</button><button id="openmap">WORLD MAP</button><button id="settings">SETTINGS</button><button id="howto">HOW TO PLAY</button><button id="credits">CREDITS</button>
+   </div>
+   <div id="menu-note" class="small muted">Progress saves automatically in this browser.</div>
+   <div id="footer">A single-player browser adventure · Best experienced with keyboard and mouse</div>
+  </div>
+ </section>
+ <section id="hud">
+  <div id="topbar">
+   <div class="panel hudbox"><strong id="worldname">CLOUD HAVEN</strong><div class="small muted" id="worldsubtitle">The first light</div></div>
+   <div class="panel hudbox" style="text-align:right"><strong>✧ <span id="crystalcount">0</span></strong><div class="small muted">SKY CRYSTALS</div></div>
+  </div>
+  <div id="mission" class="panel"><h3>CURRENT MISSION</h3><p id="missiontitle">Restore the Cloud Haven Portal</p><p id="objective1">○ Collect 5 Sky Crystals</p><p id="objective2">○ Activate the Ancient Tower</p><p id="objective3">○ Discover the Forgotten Symbol</p></div>
+  <div id="side-actions"><button id="mapbtn">WORLD MAP [M]</button><button id="invbtn">INVENTORY [I]</button><button id="pausebtn">PAUSE [ESC]</button></div>
+  <div id="camera-controls"><button id="camera-mode" title="Switch camera mode (C)">CAM: FOLLOW [C]</button><button id="zoom-out" title="Zoom out">ZOOM −</button><button id="zoom-in" title="Zoom in">ZOOM +</button></div>
+  <div id="prompt" class="panel">Press <b class="gold">E</b> to interact</div><div id="toast" class="panel"></div><div id="crosshair"></div>
+  <div id="dialogue" class="panel"><b id="speaker">THE GUARDIAN</b><p id="dialoguetext"></p><div style="text-align:right"><button id="dialogueclose">CONTINUE</button></div></div>
+  <div id="mobile"><div id="stick"><div id="nub"></div></div><div class="mobile-buttons"><button id="jumpbtn">JUMP</button><button id="interactbtn">USE</button></div></div>
+ </section>
+ <div id="modalwrap" class="modal-wrap"><div class="modal panel"><div class="row"><h2 id="modaltitle">WORLD MAP</h2><button id="closemodal">CLOSE ✕</button></div><div id="modalcontent"></div></div></div>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const $=id=>document.getElementById(id);
+const worlds=[
+ {name:'The Forgotten Kingdom',sub:'Whispers beneath the emerald canopy',sky:0x91c9e5,grass:0x6fba9b,accent:0x8beaff,desc:'Explore enchanted woods, ruined bridges and the ancient castle. Find the hidden door and recover the Kingdom Key.'},
+ {name:'Crystal Caverns',sub:'The light beneath the mountain',sky:0x36516f,grass:0x397b83,accent:0x9b8cff,desc:'Search luminous underground tunnels for crystal fragments and restore the cavern light engine.'},
+ {name:'Islands Above the Clouds',sub:'A path written in the sky',sky:0x8cc9ed,grass:0x7bc6b0,accent:0xffe5a0,desc:'Cross floating platforms, activate sky switches and chart a route through the clouds.'},
+ {name:'The Sunken City',sub:'The drowned memory',sky:0x397d9a,grass:0x348c91,accent:0x62e8ef,desc:'Explore the lost underwater city, restore its energy network and solve the temple sequence.'},
+ {name:'Fire Mountain',sub:'The mountain that breathes',sky:0x9a5548,grass:0x96725c,accent:0xffa36c,desc:'Cool volcanic vents, cross shifting platforms and restart the ancient forge.'},
+ {name:'The Final Sky Kingdom',sub:'Where every light becomes one',sky:0x504b86,grass:0x9b83ba,accent:0xf4d58a,desc:'Enter the golden kingdom, solve the three-part trial and restore the Heart of the Sky.'}
+];
+const state={unlocked:0,world:0,crystals:0,worldCrystals:Array(6).fill(0),tower:Array(6).fill(false),symbol:Array(6).fill(false),completed:Array(6).fill(false),collectedCrystals:Array.from({length:6},()=>[]),missionProgress:Array.from({length:6},()=>({switches:0,cooling:0,symbols:0,entered:false,platform:false,puzzle:false,core:false})),secrets:0,inventory:['Explorer Satchel'],cosmetics:['Default Cloak'],equipped:'Default Cloak',totalPuzzles:0,gameCompleted:false};
+const saved=JSON.parse(localStorage.getItem('skybound-save')||'null'); if(saved) Object.assign(state,saved);
+const ensureArray=(key,fallback)=>{if(!Array.isArray(state[key]))state[key]=fallback();while(state[key].length<worlds.length)state[key].push(fallback()[0]);state[key].length=worlds.length};
+ensureArray('collectedCrystals',()=>Array.from({length:6},()=>[]));
+ensureArray('worldCrystals',()=>Array(6).fill(0));
+ensureArray('tower',()=>Array(6).fill(false));
+ensureArray('symbol',()=>Array(6).fill(false));
+ensureArray('completed',()=>Array(6).fill(false));
+ensureArray('missionProgress',()=>Array.from({length:6},()=>({switches:0,cooling:0,symbols:0,entered:false,platform:false,puzzle:false,core:false})));
+state.missionProgress=state.missionProgress.map(p=>Object.assign({switches:0,cooling:0,symbols:0,entered:false,platform:false,puzzle:false,core:false},p||{}));
+if(saved&&Array.isArray(saved.completed)&&saved.completed.length===5&&saved.completed[4]){state.unlocked=Math.max(state.unlocked,5);state.gameCompleted=false;}
+// Migrate older saves: preserve already-earned crystal counts and mark those pickups as collected.
+for(let wi=0;wi<worlds.length;wi++){for(let ci=0;ci<Math.min(5,state.worldCrystals[wi]||0);ci++)state.collectedCrystals[wi][ci]=true;}
+const GAME_STATES=Object.freeze({MAIN_MENU:'MAIN_MENU',LEVEL_START:'LEVEL_START',PLAYING:'PLAYING',TASK_COMPLETED:'TASK_COMPLETED',LEVEL_COMPLETED:'LEVEL_COMPLETED',NEXT_LEVEL:'NEXT_LEVEL',GAME_COMPLETED:'GAME_COMPLETED'});
+let gameState=GAME_STATES.MAIN_MENU;
+function setGameState(next){gameState=next;window.__skyboundGameState=gameState;}
+function save(){localStorage.setItem('skybound-save',JSON.stringify(state))}
+let scene,camera,renderer,clock,player,vel=new THREE.Vector3(),moveVelocity=new THREE.Vector3(),yaw=0,cameraYaw=0,pitch=.24,cameraDistance=8.5,cameraMode=0,onGround=false,canDouble=true,paused=true,dialogueOpen=false,modalOpen=false,nearby=null,keys={},moveX=0,moveY=0,worldObjects=[],crystalMeshes=[],landmarks=[],collisionObstacles=[],animTime=0,firstStart=false,cameraRaycaster=new THREE.Raycaster(),cameraTarget=new THREE.Vector3(),cameraDesired=new THREE.Vector3(),cameraLook=new THREE.Vector3(),cameraCurrentDistance=8.5,obstructedMeshes=new Set();
+const islandRadius=17, playerRadius=.48, groundY=.55;
+function mat(color,rough=.78,metal=0){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal})}
+function box(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);scene.add(o);return o}
+function sphere(r,m,x,y,z){const o=new THREE.Mesh(new THREE.SphereGeometry(r,18,14),m);o.position.set(x,y,z);scene.add(o);return o}
+function group(){const g=new THREE.Group();scene.add(g);return g}
+function addInteract(obj,type,label,action){worldObjects.push({obj,type,label,action,used:false})}
+function makePlayer(){
+ // Build every visible player part under the player root. The old helper calls
+ // parented the head, pack and limbs directly to the scene; buildWorld() then
+ // cleared those scene children, leaving only a torso/hood fragment behind.
+ player=new THREE.Group();player.name='SkyboundPlayer';player.position.set(0,groundY,5);scene.add(player);
+ const body=mat(0x315d78),trim=mat(0xe7c98b,.45,.25),skin=mat(0xd9a77d),dark=mat(0x182638);
+ const addBox=(w,h,d,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);player.add(o);return o};
+ const addSphere=(r,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(r,18,14),m);o.position.set(x,y,z);player.add(o);return o};
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.38,.65,4,8),body);torso.position.y=1.05;player.add(torso);
+ addSphere(.28,skin,0,1.72,0);
+ const hood=new THREE.Mesh(new THREE.SphereGeometry(.31,16,12,0,Math.PI*2,0,Math.PI*.58),trim);hood.position.set(0,1.83,-.03);player.add(hood);
+ addBox(.48,.58,.23,trim,0,1.12,-.38);
+ for(const x of [-.19,.19]){addBox(.19,.62,.2,dark,x,.34,0);addBox(.23,.18,.3,trim,x,.06,.04)}
+ for(const x of [-.48,.48]){const arm=addBox(.18,.62,.18,body,x,1.04,0);arm.rotation.z=x*.35}
+ addSphere(.11,new THREE.MeshBasicMaterial({color:0x8beaff}),0,1.12,-.54);
+ player.userData.parts=player.children.length;
+}
+function island(){
+ const base=new THREE.Mesh(new THREE.CylinderGeometry(17,12,4,9,1),mat(worlds[state.world].grass));base.position.y=-2;scene.add(base);
+ const top=new THREE.Mesh(new THREE.CylinderGeometry(17,17,1.2,9),mat(worlds[state.world].grass));top.position.y=-.05;scene.add(top);
+ // layered rocky underside
+ for(let i=0;i<9;i++){const a=i/9*Math.PI*2;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(2.8,0),mat(0x40516b));rock.position.set(Math.cos(a)*9,-3.3-Math.random()*1.8,Math.sin(a)*9);rock.scale.set(1.3,1.2,.9);scene.add(rock)}
+ // grass tufts, stones and trees
+ const trunk=mat(state.world===2?0x71889a:0x594c45),leaf=mat(state.world===1?0x3bc4a0:state.world===2?0xd8f4ff:state.world===3?0x8d5948:0x348b77);
+ for(let i=0;i<32;i++){const a=Math.random()*Math.PI*2,r=5+Math.random()*10,x=Math.cos(a)*r,z=Math.sin(a)*r;
+  if(Math.abs(x)<2&&z>2&&z<8)continue;
+  const h=1.5+Math.random()*2;const t=new THREE.Mesh(new THREE.CylinderGeometry(.16,.25,h,6),trunk);t.position.set(x,h/2-.1,z);t.userData.cameraOccluder=true;scene.add(t);collisionObstacles.push({x,z,r:.42});
+  const crown=new THREE.Mesh(new THREE.SphereGeometry(.9+Math.random()*.5,10,8),leaf);crown.position.set(x,h+.3,z);crown.userData.cameraOccluder=true;scene.add(crown);
+ }
+ // cloud banks
+ const cloudmat=new THREE.MeshStandardMaterial({color:0xf0f8ff,transparent:true,opacity:.48,roughness:1});
+ for(let i=0;i<16;i++){const a=i/16*Math.PI*2;const c=sphere(2.5+Math.random(),cloudmat,Math.cos(a)*24,-5+Math.random()*2,Math.sin(a)*24);c.scale.y=.55}
+}
+function buildWorld(){
+ // Rebuild the environment without losing the player object. The previous build
+ // cleared every scene child, which detached the player from the rendered scene.
+ for(const mesh of obstructedMeshes){if(mesh.userData.__cameraMaterial){mesh.material=mesh.userData.__cameraMaterial;delete mesh.userData.__cameraMaterial}}obstructedMeshes.clear();
+ for(const o of [...scene.children])scene.remove(o);
+ if(player)scene.add(player);
+ worldObjects=[];crystalMeshes=[];landmarks=[];collisionObstacles=[];
+ scene.background=new THREE.Color(worlds[state.world].sky);scene.fog=new THREE.Fog(worlds[state.world].sky,35,95);
+ const hemi=new THREE.HemisphereLight(0xdaf3ff,0x35445d,2.0);scene.add(hemi);const sun=new THREE.DirectionalLight(0xffe8c1,2.1);sun.position.set(-10,25,12);scene.add(sun);
+ island();
+ // central tower landmark
+ const tower=group();tower.position.set(0,0,-9);collisionObstacles.push({x:0,z:-9,r:2.35});
+ const stone=mat(0xc3cbd0),gold=mat(0xf2d58d,.35,.35),crystal=mat(worlds[state.world].accent,.2,.2);
+ const plinth=new THREE.Mesh(new THREE.CylinderGeometry(2.4,2.8,.8,8),stone);plinth.position.y=.4;tower.add(plinth);
+ const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.65,.9,5,8),stone);shaft.position.y=3;tower.add(shaft);
+ const cap=new THREE.Mesh(new THREE.ConeGeometry(1.7,2.2,8),gold);cap.position.y=6.6;tower.add(cap);
+ const core=new THREE.Mesh(new THREE.OctahedronGeometry(.8),crystal);core.position.y=4.5;tower.add(core);
+ addInteract(tower,'tower','Ancient Tower',()=>{if(!state.tower[state.world]){state.tower[state.world]=true;toast(['Hidden castle mechanism opened!','Crystal engine powered!','Sky tower awakened!','Underwater energy restored!','Mountain machinery engaged!','Kingdom core awakened!'][state.world]);save();updateMission()}else say('ANCIENT GUARDIAN','The tower is awake. Its light will guide the way forward.')});
+ // guardian at start
+ const npc=group();npc.position.set(3,0,5);const nbody=new THREE.Mesh(new THREE.CapsuleGeometry(.35,.7,4,8),mat(0x6b7e9a));nbody.position.y=1;npc.add(nbody);const nhead=sphere(.27,mat(0xd4c4a0),0,1.68,0);npc.add(nhead);const halo=new THREE.Mesh(new THREE.TorusGeometry(.48,.045,8,32),gold);halo.position.y=2.1;halo.rotation.x=Math.PI/2;npc.add(halo);
+ addInteract(npc,'npc','Ancient Guardian',()=>say('THE ANCIENT GUARDIAN',state.world===0?'The Heart Crystal shattered, and five powers scattered across the sky. Gather the light, awaken the tower, and seek the portal.':'Each island holds a fragment of our memory. Follow the crystal glow, explorer. The portal awaits your courage.'));
+ // memory stone
+ const memory=box(1.2,1.6,.35,mat(0x526b83),-5,.8,-4);const glyph=sphere(.2,crystal,-5,1.0,-4);
+ addInteract(memory,'memory','Memory Stone',()=>{if(!state.symbol[state.world]){state.symbol[state.world]=true;state.secrets++;toast('Ancient clue discovered!');say('MEMORY STONE',['A hidden rune reveals the entrance beneath the castle.','A crystal map shows how to bend the cavern light.','A sky chart reveals a path between the floating islands.','A lost inscription points to the Sunken Temple sequence.','An ancient warning marks the safe route through the mountain.','The final memory reveals how the Heart Crystal was divided.'][state.world]);save();updateMission()}else say('MEMORY STONE','The symbol glimmers with a familiar warmth.')});
+ // Realm-specific puzzle altar placement: the crystal arrangement changes with each world.
+ const altarSpots=[ [7,-3],[-7,-10],[9,8],[-9,8],[8,-8],[-6,11] ];
+ const altarSpot=altarSpots[state.world];
+ const altar=box(2,.6,1.5,stone,altarSpot[0],.3,altarSpot[1]);const puzzleCrystals=[];
+ for(let i=0;i<3;i++){const c=new THREE.Mesh(new THREE.OctahedronGeometry(.45),mat([0x6ee7ff,0xf1c86b,0xc5a2ff][i],.25,.2));c.position.set(altarSpot[0]-0.7+i*.7,1.15,altarSpot[1]);scene.add(c);puzzleCrystals.push(c)}
+ addInteract(altar,'puzzle','Crystal Sequence Altar',()=>{const solved=state.tower[state.world]||state.world===2||state.world===4||state.world===5;if(!solved){say('ANCIENT MECHANISM','This mechanism needs power before it can be solved.');return}const p=state.missionProgress[state.world];if(!p.puzzle){p.puzzle=true;state.totalPuzzles++;state.crystals+=2;toast('Realm puzzle completed! +2 crystals');save();updateMission();say('ANCIENT MECHANISM','The mechanism responds. A hidden cache of sky crystals awakens.')}else say('ANCIENT MECHANISM','This realm’s mechanism is already solved.')});
+ // chests
+ const chest=box(1,.7,.8,mat(0x805b35),-8,.35,5);const lid=box(1.05,.2,.85,gold,-8,.8,5);
+ addInteract(chest,'chest','Treasure Chest',()=>{if(!chest.userData.open){chest.userData.open=true;lid.rotation.x=-.8;state.crystals+=3;toast('Treasure found! +3 crystals');save();updateHUD()}else say('TREASURE CHEST','Only a few glittering motes remain.')});
+ // Five collectible crystals use a different hand-placed formation in every realm.
+ // Coordinates are kept on reachable ground and away from the player spawn.
+ const crystalLayouts=[
+  [[-7,1,-8],[-10,1,0],[10,1,4],[5,1,9],[1,1,-13]],                 // Forgotten Kingdom: forest perimeter
+  [[-12,1,-5],[-5,1,11],[11,1,-10],[12,1,7],[1,1,-15]],              // Crystal Caverns: tunnel bends
+  [[-11,1,8],[-7,1,-13],[8,1,-12],[12,1,2],[2,1,14]],                // Cloud Islands: island edges
+  [[-13,1,-2],[-4,1,-14],[10,1,-8],[12,1,10],[-2,1,12]],             // Sunken City: scattered ruins
+  [[-12,1,5],[-8,1,-12],[4,1,-15],[12,1,-3],[7,1,12]],               // Fire Mountain: around lava route
+  [[-11,1,-9],[-12,1,9],[0,1,14],[11,1,8],[12,1,-10]]                // Final Kingdom: outer gardens
+ ];
+ const positions=crystalLayouts[state.world];
+ positions.forEach((p,i)=>{const c=new THREE.Mesh(new THREE.OctahedronGeometry(.48),new THREE.MeshStandardMaterial({color:worlds[state.world].accent,emissive:worlds[state.world].accent,emissiveIntensity:1.5,metalness:.2,roughness:.2}));c.position.set(...p);scene.add(c);c.userData.baseY=p[1];c.userData.phase=i;c.userData.collected=!!state.collectedCrystals[state.world][i];c.visible=!c.userData.collected;crystalMeshes.push(c);addInteract(c,'crystal','Sky Crystal',()=>{if(c.userData.collected)return;c.userData.collected=true;c.visible=false;state.collectedCrystals[state.world][i]=true;state.crystals++;state.worldCrystals[state.world]++;toast('Crystal discovered!');save();updateHUD();updateMission()})});
+ // stepping stones / platforms to optional lookout
+ for(let i=0;i<4;i++){const p=box(3,.45,2,mat(0x7f91a3),-11+i*2.3,1.2+i*.35,-11-i*.7);p.rotation.z=.06;landmarks.push(p)}
+ const lookout=box(4,.6,4,gold,-3,2.5,-17);lookout.material=mat(0x8eabc0);addInteract(lookout,'secret','Cloud Lookout',()=>{if(!lookout.userData.found){lookout.userData.found=true;state.crystals+=2;state.secrets++;toast('Secret lookout discovered! +2 crystals');save();updateHUD()}else say('CLOUD LOOKOUT','The whole sky stretches beyond the horizon.')});
+ // World-specific mission objects. Each realm has its own interaction chain.
+ const progress=state.missionProgress[state.world];
+ const missionMarker=(label,x,z,color,action)=>{const g=group();g.position.set(x,0,z);const pl=new THREE.Mesh(new THREE.CylinderGeometry(.48,.62,.22,8),gold);pl.position.y=.12;g.add(pl);const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.48),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:1.15}));gem.position.y=1.05;g.add(gem);addInteract(g,'mission',label,action);return g};
+ if(state.world===2){
+  [[-8,-7],[8,-7],[0,10]].forEach((q,n)=>missionMarker('Sky Switch '+(n+1),q[0],q[1],0xffe5a0,()=>{if(progress.switches<3){progress.switches++;toast('Sky switch activated ('+progress.switches+'/3)');save();updateMission()}else say('SKY SWITCH','All three sky switches are shining.')}));
+  missionMarker('Hidden Platform Beacon',-4,-14,0x9beaff,()=>{if(!progress.platform){progress.platform=true;toast('Hidden floating platforms revealed!');save();updateMission()}else say('SKY BEACON','The floating path is now visible.')});
+  missionMarker('Sky Route Beacon',4,13,0xf4d58a,()=>{if(!progress.puzzle){progress.puzzle=true;toast('Sky route challenge completed!');save();updateMission()}});
+ }
+ if(state.world===3){
+  [[-9,-6],[0,12],[9,-5]].forEach((q,n)=>missionMarker('Sunken Symbol '+(n+1),q[0],q[1],0x62e8ef,()=>{if(progress.symbols<3){progress.symbols++;toast('Sunken symbol found ('+progress.symbols+'/3)');save();updateMission()}else say('SUNKEN SYMBOL','The three symbols form the temple seal.')}));
+  missionMarker('Temple Sequence Console',7,7,0x8beaff,()=>{if(!progress.puzzle){progress.puzzle=true;state.totalPuzzles++;toast('Temple sequence solved!');save();updateMission()}});
+ }
+ if(state.world===4){
+  [[-9,-5],[0,11],[9,-5]].forEach((q,n)=>missionMarker('Cooling Vent '+(n+1),q[0],q[1],0xffa36c,()=>{if(progress.cooling<3){progress.cooling++;toast('Cooling vent stabilized ('+progress.cooling+'/3)');save();updateMission()}else say('COOLING VENT','The mountain vents are stable.')}));
+  missionMarker('Lava Platform Exit',-3,-14,0xffb36c,()=>{if(!progress.platform){progress.platform=true;toast('Lava crossing completed!');save();updateMission()}});
+  missionMarker('Ancient Forge',7,7,0xff7c45,()=>{if(!progress.puzzle){progress.puzzle=true;toast('Ancient forge restored!');save();updateMission()}});
+ }
+ if(state.world===5){
+  missionMarker('Golden Kingdom Gate',0,12,0xf4d58a,()=>{if(!progress.entered){progress.entered=true;toast('Entered the Final Sky Kingdom!');save();updateMission()}});
+  missionMarker('Heart Crystal Trial',7,7,0xf4d58a,()=>{if(!progress.puzzle){progress.puzzle=true;state.totalPuzzles+=3;toast('Three-part Heart Crystal trial solved!');save();updateMission()}});
+  missionMarker('Ancient Kingdom Core',-7,-8,0xffe7a5,()=>{if(!progress.core){progress.core=true;state.tower[state.world]=true;toast('The Kingdom Core is restored!');save();updateMission()}});
+ }
+ // portal at far side
+ const portal=group();portal.position.set(0,0,-18);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(2.2,.18,12,48),gold);ring.position.y=2.2;portal.add(ring);
+ const inner=new THREE.Mesh(new THREE.CircleGeometry(1.95,48),new THREE.MeshBasicMaterial({color:worlds[state.world].accent,transparent:true,opacity:.22,side:THREE.DoubleSide}));inner.position.y=2.2;portal.add(inner);
+ for(let i=0;i<7;i++){const s=sphere(.12,crystal,Math.cos(i/7*Math.PI*2)*2.2,2.2+Math.sin(i/7*Math.PI*2)*2.2,0);portal.add(s)}
+ addInteract(portal,'portal','Sky Portal',()=>{const i=state.world;if(!allObjectivesComplete(i)){say('SKY PORTAL','The portal is still waiting. Complete the unique objectives shown in your current mission first.');return}evaluateLevelCompletion()});
+}
+function updateHUD(){$('crystalcount').textContent=state.crystals;$('worldname').textContent=worlds[state.world].name.toUpperCase();$('worldsubtitle').textContent=worlds[state.world].sub}
+function objectiveStatus(i){
+ const p=state.missionProgress[i]||(state.missionProgress[i]={});
+ const specs=[
+  [
+   {id:'forest-crystals',label:'Find five ancient forest crystals',done:state.worldCrystals[i]>=5,progress:Math.min(state.worldCrystals[i],5)+'/5'},
+   {id:'forest-door',label:'Open the hidden castle entrance',done:!!state.tower[i]},
+   {id:'kingdom-key',label:'Discover the rune and claim the Kingdom Key',done:!!state.symbol[i]}
+  ],
+  [
+   {id:'fragments',label:'Recover three crystal fragments',done:state.worldCrystals[i]>=3,progress:Math.min(state.worldCrystals[i],3)+'/3'},
+   {id:'cavern-engine',label:'Power the underground crystal engine',done:!!state.tower[i]},
+   {id:'light-reflection',label:'Complete the light-reflection sequence',done:!!p.puzzle}
+  ],
+  [
+   {id:'sky-switches',label:'Activate all three sky switches',done:(p.switches||0)>=3,progress:Math.min(p.switches||0,3)+'/3'},
+   {id:'hidden-platforms',label:'Reveal the hidden floating platforms',done:!!p.platform},
+   {id:'sky-route',label:'Reach the beacon at the end of the sky route',done:!!p.puzzle}
+  ],
+  [
+   {id:'sunken-symbols',label:'Find three symbols in the Sunken City',done:(p.symbols||0)>=3,progress:Math.min(p.symbols||0,3)+'/3'},
+   {id:'underwater-energy',label:'Restore the underwater energy network',done:!!state.tower[i]},
+   {id:'temple-sequence',label:'Solve the Sunken Temple sequence',done:!!p.puzzle}
+  ],
+  [
+   {id:'cooling-vents',label:'Activate three volcanic cooling vents',done:(p.cooling||0)>=3,progress:Math.min(p.cooling||0,3)+'/3'},
+   {id:'moving-platforms',label:'Cross the shifting lava platforms',done:!!p.platform},
+   {id:'ancient-forge',label:'Restart the ancient mountain forge',done:!!p.puzzle}
+  ],
+  [
+   {id:'final-entry',label:'Enter the golden Sky Kingdom',done:!!p.entered},
+   {id:'three-part-trial',label:'Solve the three-part Heart Crystal trial',done:!!p.puzzle},
+   {id:'kingdom-core',label:'Activate the ancient kingdom core',done:!!p.core}
+  ]
+ ];
+ return specs[i]||specs[0];
+}
+function allObjectivesComplete(i){return objectiveStatus(i).every(o=>o.done)}
+function updateMission(){
+ const i=state.world,items=objectiveStatus(i);
+ $('missiontitle').textContent=['Recover the Kingdom Key','Restore the Crystal Engine','Chart the Sky Route','Awaken the Sunken Temple','Restart the Mountain Forge','Restore the Heart of the Sky'][i];
+ const render=(id,o)=>{$(id).textContent=(o.done?'✓':'○')+' '+o.label+(o.progress?' ('+o.progress+')':'');$(id).className=o.done?'done':''};
+ render('objective1',items[0]);render('objective2',items[1]);render('objective3',items[2]);
+ if(items.some(o=>o.done)&&gameState===GAME_STATES.PLAYING)setGameState(GAME_STATES.TASK_COMPLETED);
+ if(allObjectivesComplete(i))evaluateLevelCompletion();
+}
+function evaluateLevelCompletion(){
+ const i=state.world;
+ if(state.completed[i]||!allObjectivesComplete(i))return false;
+ state.completed[i]=true;
+ if(i<worlds.length-1)state.unlocked=Math.max(state.unlocked,i+1);
+ else state.gameCompleted=true;
+ save();updateHUD();
+ showLevelCompleted(i);
+ return true;
+}
+function showLevelCompleted(i){
+ if(dialogueOpen)closeDialogue();
+ paused=true;setGameState(i===worlds.length-1?GAME_STATES.GAME_COMPLETED:GAME_STATES.LEVEL_COMPLETED);
+ const items=objectiveStatus(i);
+ const list=items.map(o=>'<p class="done">✓ '+o.label+'</p>').join('');
+ const final=i===worlds.length-1;
+ const content=final
+  ? `<div style="text-align:center"><div class="gold fantasy" style="font-size:13px;letter-spacing:.25em">THE HEART CRYSTAL IS RESTORED</div><h2 style="font-size:25px;margin:14px 0">KINGDOM RESTORED</h2><p>All six realms shine as one. You have completed the adventure.</p><p class="gold">Levels completed: ${state.completed.filter(Boolean).length} / ${worlds.length}</p>${list}<button style="width:100%;margin-top:14px" onclick="window.playAgain()">PLAY AGAIN</button></div>`
+  : `<div style="text-align:center"><div class="gold fantasy" style="font-size:13px;letter-spacing:.25em">LEVEL ${i+1} COMPLETE</div><h2 style="font-size:23px;margin:14px 0">${worlds[i].name} RESTORED</h2><p>The portal awakens. A new realm is waiting beyond the clouds.</p>${list}<p class="gold">Level ${i+2} unlocked: ${worlds[i+1].name}</p><button style="width:100%;margin-top:14px" onclick="window.nextLevel()">NEXT LEVEL →</button></div>`;
+ openModal(final?'THE ADVENTURE COMPLETE':'LEVEL COMPLETED',content);
+ $('closemodal').style.display='none';
+}
+window.nextLevel=()=>{
+ if(gameState!==GAME_STATES.LEVEL_COMPLETED)return;
+ const next=state.world+1;
+ if(next>=worlds.length)return;
+ if(next>state.unlocked||!state.completed[state.world])return;
+ setGameState(GAME_STATES.NEXT_LEVEL);
+ state.world=next;if(state.world===5)state.missionProgress[5].entered=true;buildWorld();
+ player.position.set(0,groundY,5);vel.set(0,0,0);moveVelocity.set(0,0,0);
+ yaw=0;cameraYaw=0;cameraCurrentDistance=cameraDistance=8.5;
+ updateHUD();updateMission();save();
+ $('modalwrap').style.display='none';modalOpen=false;$('closemodal').style.display='';
+ $('menu').style.display='none';$('hud').style.display='block';paused=false;
+ setGameState(GAME_STATES.LEVEL_START);
+ toast('Entering '+worlds[next].name);
+ setTimeout(()=>{if(gameState===GAME_STATES.LEVEL_START)setGameState(GAME_STATES.PLAYING)},700);
+};
+window.playAgain=()=>{ $('modalwrap').style.display='none';modalOpen=false;$('closemodal').style.display='';setGameState(GAME_STATES.MAIN_MENU);startGame(true);};
+
+function toast(t){const el=$('toast');el.textContent=t;el.style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.opacity=0,2100)}
+function say(w,t){$('speaker').textContent=w;$('dialoguetext').textContent=t;$('dialogue').style.display='block';dialogueOpen=true}
+function closeDialogue(){$('dialogue').style.display='none';dialogueOpen=false}
+function openModal(title,content){$('modaltitle').textContent=title;$('modalcontent').innerHTML=content;$('modalwrap').style.display='grid';modalOpen=true;paused=true}
+function closeModal(){if(gameState===GAME_STATES.LEVEL_COMPLETED||gameState===GAME_STATES.GAME_COMPLETED)return;$('modalwrap').style.display='none';modalOpen=false;paused=false;if(gameState===GAME_STATES.PAUSED)setGameState(GAME_STATES.PLAYING)}
+function worldMap(){let out='<div class="world-grid">';worlds.forEach((w,i)=>{const unlocked=i<=state.unlocked;out+=`<div class="world-card"><h3>${i+1}. ${w.name}</h3><p>${w.desc}</p><div class="small muted">Crystals: ${state.worldCrystals[i]}/5 · ${state.completed[i]?'Complete':unlocked?'Unlocked':'Locked'}</div><button style="margin-top:10px;width:100%" ${unlocked?'':'disabled'} onclick="window.enterWorld(${i})">${i===state.world?'CURRENT WORLD':unlocked?'TRAVEL':'LOCKED'}</button></div>`});out+='</div>';openModal('WORLD MAP',out)}
+window.enterWorld=i=>{if(i>state.unlocked)return;state.world=i;if(i===5)state.missionProgress[5].entered=true;buildWorld();player.position.set(0,groundY,5);vel.set(0,0,0);moveVelocity.set(0,0,0);updateHUD();updateMission();save();closeModal();$('menu').style.display='none';$('hud').style.display='block';paused=false;toast('Arrived at '+worlds[i].name)};
+function inventory(){openModal('INVENTORY & COSMETICS',`<p class="muted small">Crystal balance: <b class="gold">${state.crystals}</b></p><div class="world-grid"><div class="world-card"><h3>Explorer Satchel</h3><p>Your trusted companion for the journey.</p><span class="small gold">OWNED</span></div><div class="world-card"><h3>Starlight Cloak</h3><p>A shimmering cloak woven with sky threads.</p><p class="gold">8 crystals</p><button onclick="window.buyCloak()">UNLOCK</button></div><div class="world-card"><h3>Ember Mantle</h3><p>A warm mantle carrying the glow of Dragon's Peak.</p><p class="gold">12 crystals</p><button onclick="window.buyEmber()">UNLOCK</button></div></div><p class="small muted">Equipped: ${state.equipped}</p>`)}
+window.buyCloak=()=>buy('Starlight Cloak',8);window.buyEmber=()=>buy('Ember Mantle',12);
+function buy(name,cost){if(state.cosmetics.includes(name)){state.equipped=name;toast(name+' equipped');save();inventory();return}if(state.crystals<cost){toast('Not enough crystals yet');return}state.crystals-=cost;state.cosmetics.push(name);state.equipped=name;save();updateHUD();toast(name+' unlocked!');inventory()}
+function settings(){openModal('SETTINGS',`<div class="row"><span>Sound effects</span><button id="soundtoggle" onclick="window.toggleSound()">ON</button></div><div class="row"><span>Camera sensitivity</span><input id="sens" type="range" min=".5" max="2" step=".1" value="1"></div><div class="row"><span>Quality</span><select id="quality"><option>High</option><option>Balanced</option><option>Performance</option></select></div><p class="small muted">Progress is saved locally in this browser. Clearing browser data may erase it.</p>`)}
+let soundOn=true;window.toggleSound=()=>{soundOn=!soundOn;$('soundtoggle').textContent=soundOn?'ON':'OFF'};
+function pauseMenu(){setGameState(GAME_STATES.PAUSED);openModal('PAUSED',`<div class="menu-buttons"><button onclick="window.resumeGame()">RESUME</button><button onclick="window.showMap()">WORLD MAP</button><button onclick="window.saveExit()">SAVE & MAIN MENU</button></div>`)}
+window.resumeGame=()=>closeModal();window.showMap=()=>worldMap();window.saveExit=()=>{save();closeModal();$('hud').style.display='none';$('menu').style.display='grid';paused=true;setGameState(GAME_STATES.MAIN_MENU)};
+function startGame(fresh){
+ if(fresh){Object.assign(state,{unlocked:0,world:0,crystals:0,worldCrystals:Array(6).fill(0),tower:Array(6).fill(false),symbol:Array(6).fill(false),completed:Array(6).fill(false),collectedCrystals:Array.from({length:6},()=>[]),missionProgress:Array.from({length:6},()=>({switches:0,cooling:0,symbols:0,entered:false,platform:false,puzzle:false,core:false})),secrets:0,inventory:['Explorer Satchel'],cosmetics:['Default Cloak'],equipped:'Default Cloak',totalPuzzles:0,gameCompleted:false});save()}
+ state.world=Math.min(state.world,state.unlocked);
+ // If the previous session ended on a completed non-final level, resume at its unlocked successor.
+ if(!state.gameCompleted&&state.completed[state.world]&&state.world<worlds.length-1)state.world=Math.min(state.unlocked,state.world+1);
+ buildWorld();player.position.set(0,groundY,5);vel.set(0,0,0);moveVelocity.set(0,0,0);
+ updateHUD();$('menu').style.display='none';$('hud').style.display='block';paused=false;firstStart=true;
+ if(state.gameCompleted){showLevelCompleted(worlds.length-1);return}
+ setGameState(GAME_STATES.PLAYING);updateMission();
+ if(!modalOpen)toast('Your adventure begins. Find the Guardian.');
+}
+$('newgame').onclick=()=>startGame(true);$('continue').onclick=()=>startGame(false);$('openmap').onclick=()=>worldMap();$('settings').onclick=settings;
+$('howto').onclick=()=>openModal('HOW TO PLAY',`<p><b class="gold">WASD</b> move · <b class="gold">SHIFT</b> run · <b class="gold">SPACE</b> jump / double jump</p><p><b class="gold">MOUSE</b> rotate camera · <b class="gold">E</b> interact · <b class="gold">M</b> world map · <b class="gold">I</b> inventory · <b class="gold">ESC</b> pause</p><p class="muted">Every realm has its own mission chain. Read the three objectives on the left, explore for glowing mission markers, and press E near an object to interact. Objectives and challenges change in every world.</p>`);$('credits').onclick=()=>openModal('CREDITS',`<p>SKYBOUND: THE LOST KINGDOM</p><p class="muted">An original browser adventure prototype.</p><p class="small muted">Built with Three.js · Art direction, world design and game systems created for this experience.</p>`);
+$('closemodal').onclick=closeModal;$('dialogueclose').onclick=closeDialogue;
+$('mapbtn').onclick=worldMap;$('invbtn').onclick=inventory;$('pausebtn').onclick=pauseMenu;
+function interact(){if(dialogueOpen||modalOpen)return;if(nearby){nearby.action();return}toast('Nothing to interact with nearby.')}
+$('interactbtn').onclick=interact;$('jumpbtn').onclick=jump;
+function jump(){if(paused||dialogueOpen||modalOpen)return;if(onGround){vel.y=9;onGround=false;canDouble=true}else if(canDouble){vel.y=8;canDouble=false;toast('Double jump!')}}
+window.addEventListener('keydown',e=>{const code=e.code||({w:'KeyW',a:'KeyA',s:'KeyS',d:'KeyD',W:'KeyW',A:'KeyA',S:'KeyS',D:'KeyD'}[e.key]||'');if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(code))e.preventDefault();keys[code]=true;if(code==='Space'){e.preventDefault();if(!e.repeat)jump()}if(code==='KeyC'&&!e.repeat)setCameraMode(cameraMode+1);if(code==='KeyE')interact();if(code==='KeyM'&&!e.repeat)worldMap();if(code==='KeyI'&&!e.repeat)inventory();if(code==='Escape'&&!e.repeat){if(dialogueOpen)closeDialogue();else if(modalOpen)closeModal();else pauseMenu()}});
+window.addEventListener('keyup',e=>{const code=e.code||({w:'KeyW',a:'KeyA',s:'KeyS',d:'KeyD',W:'KeyW',A:'KeyA',S:'KeyS',D:'KeyD'}[e.key]||'');keys[code]=false});window.addEventListener('blur',()=>keys={});document.addEventListener('visibilitychange',()=>{if(document.hidden)keys={}});
+let dragging=false,lastX=0,lastY=0;
+window.addEventListener('pointerdown',e=>{if(e.target===renderer?.domElement&&e.button===0){renderer.domElement.focus();dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture?.(e.pointerId)}});
+window.addEventListener('pointerup',()=>dragging=false);window.addEventListener('pointercancel',()=>dragging=false);
+window.addEventListener('pointermove',e=>{if(dragging&&!paused&&!dialogueOpen&&!modalOpen){cameraYaw-=(e.clientX-lastX)*.0042;if(cameraMode===0)yaw=cameraYaw;pitch=Math.max(-.12,Math.min(1.02,pitch+(lastY-e.clientY)*.0035))}lastX=e.clientX;lastY=e.clientY});
+rendererWheelSetup();
+function rendererWheelSetup(){window.addEventListener('wheel',e=>{if(e.target===renderer?.domElement&&!paused){e.preventDefault();cameraDistance=THREE.MathUtils.clamp(cameraDistance+Math.sign(e.deltaY)*.65,4.2,15)}},{passive:false})}
+function setCameraMode(mode){cameraMode=(mode+3)%3;if(cameraMode===0)yaw=cameraYaw;const names=['FOLLOW','FREE-LOOK','EXPLORE'];$('camera-mode').textContent='CAM: '+names[cameraMode]+' [C]';if(cameraMode===2)cameraDistance=Math.max(cameraDistance,10.5);if(cameraMode===0)cameraDistance=THREE.MathUtils.clamp(cameraDistance,5.5,11);toast('Camera: '+names[cameraMode].toLowerCase())}
+$('camera-mode').onclick=()=>setCameraMode(cameraMode+1);$('zoom-in').onclick=()=>cameraDistance=THREE.MathUtils.clamp(cameraDistance-.8,4.2,15);$('zoom-out').onclick=()=>cameraDistance=THREE.MathUtils.clamp(cameraDistance+.8,4.2,15);
+const stick=$('stick'),nub=$('nub');let stickPointer=null;
+stick.addEventListener('pointerdown',e=>{stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);stickMove(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer)stickMove(e)});stick.addEventListener('pointerup',()=>{stickPointer=null;moveX=moveY=0;nub.style.transform='translate(0,0)'});stick.addEventListener('pointercancel',()=>{stickPointer=null;moveX=moveY=0;nub.style.transform='translate(0,0)'});
+function stickMove(e){const r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),s=Math.min(1,len/42),a=Math.atan2(dy,dx);moveX=Math.cos(a)*s;moveY=-Math.sin(a)*s;nub.style.transform=`translate(${Math.cos(a)*s*36}px,${Math.sin(a)*s*36}px)`}
+function init(){
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x91c9e5);camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,200);renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.domElement.tabIndex=0;renderer.domElement.setAttribute('aria-label','SKYBOUND game canvas. Click to focus, then use WASD or arrow keys.');renderer.domElement.style.outline='none';renderer.domElement.addEventListener('pointerdown',()=>renderer.domElement.focus());renderer.shadowMap.enabled=true;renderer.outputColorSpace=THREE.SRGBColorSpace;$('game').appendChild(renderer.domElement);
+ clock=new THREE.Clock();makePlayer();buildWorld();camera.position.set(0,5,12);
+ const resize=()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)};addEventListener('resize',resize);
+ let frame=0;window.__skyboundDebug=()=>({playerExists:!!player,playerInScene:!!player&&player.parent===scene,playerParts:player?.children.length,playerPosition:player?player.position.toArray():null,velocity:moveVelocity?moveVelocity.toArray():null,verticalVelocity:vel?.y,paused,keys:{...keys},cameraPosition:camera.position.toArray(),cameraTarget:camera.getWorldDirection(new THREE.Vector3()).toArray(),cameraMode,cameraYaw,yaw,cameraDistance,cameraCurrentDistance,obstructedCount:obstructedMeshes.size,canvasFocused:document.activeElement===renderer.domElement,sceneChildren:scene.children.length,frame,obstacleCount:collisionObstacles.length,gameState,level:state.world+1,unlockedLevel:state.unlocked+1,completedLevels:state.completed.map((v,i)=>v?i+1:null).filter(Boolean),objectives:objectiveStatus(state.world),canvasTabIndex:renderer.domElement.tabIndex,canvasConnected:renderer.domElement.isConnected});function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.04);animTime+=dt;if(gameState===GAME_STATES.TASK_COMPLETED)setGameState(GAME_STATES.PLAYING);
+  if(!paused&&!dialogueOpen&&!modalOpen){
+   // Camera-relative movement: W/up is forward, S/down backward, A/left and D/right strafe.
+   let x=((keys.KeyD||keys.ArrowRight)?1:0)-((keys.KeyA||keys.ArrowLeft)?1:0)+moveX;
+   let z=((keys.KeyW||keys.ArrowUp)?1:0)-((keys.KeyS||keys.ArrowDown)?1:0)+moveY;
+   const inputLength=Math.hypot(x,z);if(inputLength>1){x/=inputLength;z/=inputLength}
+   const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+   const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+   const desired=forward.multiplyScalar(z).add(right.multiplyScalar(x));
+   const running=keys.ShiftLeft||keys.ShiftRight;const maxSpeed=running?8:5;
+   desired.multiplyScalar(maxSpeed);
+   // Smooth acceleration and braking, with quick response when changing direction.
+   const response=desired.lengthSq()>0?13:18;
+   moveVelocity.x=THREE.MathUtils.damp(moveVelocity.x,desired.x,response,dt);
+   moveVelocity.z=THREE.MathUtils.damp(moveVelocity.z,desired.z,response,dt);
+   const nextX=player.position.x+moveVelocity.x*dt,nextZ=player.position.z+moveVelocity.z*dt;
+   let blockedX=false,blockedZ=false;
+   for(const obstacle of collisionObstacles){const dx=nextX-obstacle.x,dz=nextZ-obstacle.z,min=obstacle.r+playerRadius;if(dx*dx+dz*dz<min*min){if(Math.abs(dx)>=Math.abs(dz))blockedX=true;else blockedZ=true;}}
+   player.position.x=blockedX?player.position.x:nextX;player.position.z=blockedZ?player.position.z:nextZ;
+   if(blockedX)moveVelocity.x=0;if(blockedZ)moveVelocity.z=0;
+   const horizontalSpeed=Math.hypot(moveVelocity.x,moveVelocity.z);
+   if(horizontalSpeed>.12)player.rotation.y=Math.atan2(moveVelocity.x,moveVelocity.z);
+   // Stable ground plane and gravity; jump input is independent of horizontal movement.
+   vel.y-=22*dt;player.position.y+=vel.y*dt;
+   if(player.position.y<=groundY){player.position.y=groundY;vel.y=0;onGround=true;canDouble=true}
+   // Keep the explorer on the island and clear residual velocity at the boundary.
+   const dist=Math.hypot(player.position.x,player.position.z);
+   if(dist>16){const scale=16/dist;player.position.x*=scale;player.position.z*=scale;const nx=player.position.x/16,nz=player.position.z/16;const outward=moveVelocity.x*nx+moveVelocity.z*nz;if(outward>0){moveVelocity.x-=outward*nx;moveVelocity.z-=outward*nz}}
+   nearby=null;let best=3.2;for(const o of worldObjects){if(o.used)continue;const p=o.obj.getWorldPosition(new THREE.Vector3()),d=p.distanceTo(player.position.clone().add(new THREE.Vector3(0,1,0)));if(d<best){best=d;nearby=o}}
+   $('prompt').style.display=nearby?'block':'none';if(nearby)$('prompt').innerHTML=`Press <b class="gold">E</b> to ${nearby.label}`;
+  }else{
+   // Do not let residual movement continue while menus/dialogues are open.
+   moveVelocity.multiplyScalar(.85);
+  }
+  crystalMeshes.forEach(c=>{if(c.visible){c.rotation.y+=dt*.8;c.position.y=c.userData.baseY+Math.sin(animTime*2+c.userData.phase)*.16}});
+  scene.traverse(o=>{if(o.geometry&&o.geometry.type==='TorusGeometry'&&o.parent?.position?.x===3)o.rotation.z+=dt*.5});
+  // Orbit camera: yaw is full 360-degree azimuth; pitch is clamped to avoid inversion.
+  cameraTarget.set(player.position.x,player.position.y+(cameraMode===2?1.45:1.25),player.position.z);
+  const elev=cameraMode===2?Math.max(.32,pitch):pitch;
+  const horizontal=Math.cos(elev),vertical=Math.sin(elev);
+  // Follow mode keeps a conventional trailing shoulder view; free-look and exploration use the full orbit yaw.
+  const orbitYaw=cameraMode===0?yaw:cameraYaw;
+  const effectiveDistance=cameraMode===2?Math.max(cameraDistance,9.5):cameraDistance;
+  cameraDesired.set(cameraTarget.x+Math.sin(orbitYaw)*horizontal*effectiveDistance,cameraTarget.y+vertical*effectiveDistance,cameraTarget.z+Math.cos(orbitYaw)*horizontal*effectiveDistance);
+  // Raycast from the player toward the desired camera. Shorten the boom before it enters an obstacle.
+  const ray=cameraDesired.clone().sub(cameraTarget);const wanted=ray.length();ray.normalize();cameraRaycaster.set(cameraTarget,ray);cameraRaycaster.far=wanted;
+  const hits=cameraRaycaster.intersectObjects(scene.children,true).filter(h=>h.object.isMesh&&!player.getObjectById(h.object.id)&&!h.object.userData.cameraIgnore&&h.object.visible);
+  let safeDistance=wanted;let nearest=null;
+  for(const hit of hits){if(hit.distance>.25&&hit.distance<safeDistance){safeDistance=Math.max(3.15,hit.distance-.42);nearest=hit.object;break}}
+  // Restore meshes that are no longer between camera and player.
+  for(const mesh of [...obstructedMeshes]){if(mesh!==nearest){const m=mesh.material;if(mesh.userData.__cameraMaterial){mesh.material=mesh.userData.__cameraMaterial;delete mesh.userData.__cameraMaterial}obstructedMeshes.delete(mesh)}}
+  if(nearest){if(!nearest.userData.__cameraMaterial){nearest.userData.__cameraMaterial=nearest.material;const original=nearest.material;const faded=original.clone();faded.transparent=true;faded.opacity=.24;faded.depthWrite=false;nearest.material=faded}obstructedMeshes.add(nearest)}
+  const desiredDistance=Math.min(wanted,safeDistance);cameraDesired.copy(cameraTarget).addScaledVector(ray,desiredDistance);
+  const smooth=1-Math.exp(-10*dt);camera.position.lerp(cameraDesired,smooth);
+  // Hard safety clamp after smoothing prevents a one-frame sweep through a trunk or wall.
+  const actualOffset=camera.position.clone().sub(cameraTarget);const actualDistance=actualOffset.length();
+  if(actualDistance>desiredDistance){actualOffset.setLength(Math.max(3.05,desiredDistance));camera.position.copy(cameraTarget).add(actualOffset)}
+  cameraCurrentDistance=camera.position.distanceTo(cameraTarget);
+  cameraLook.copy(cameraTarget);camera.lookAt(cameraLook);
+  camera.near=.1;camera.far=200;camera.updateProjectionMatrix();
+  renderer.render(scene,camera);frame++;
+ }loop();
+}
+for(let i=0;i<=100;i+=5)setTimeout(()=>$('loadbar').style.width=i+'%',i*8);
+init();setTimeout(()=>$('loading').classList.add('hidden'),1000);
+updateHUD();updateMission();
+</script>
+</body></html>
